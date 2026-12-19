@@ -44,18 +44,19 @@ SHIFT_KEYS = {keyboard.Key.shift, keyboard.Key.shift_l, keyboard.Key.shift_r}
 class Teleop:
     def __init__(self, T_start: np.ndarray) -> None:
         self.lock = threading.Lock()
-        self.T_start = T_start.copy()
         self.T_target = T_start.copy()
         self.held: set = set()
         self.shift = False
+        self.homing = False
 
     def on_press(self, key) -> None:
         with self.lock:
             if key in SHIFT_KEYS:
                 self.shift = True
             elif key == keyboard.Key.home:
-                self.T_target = self.T_start.copy()
+                self.homing = True
             elif key in AXIS_KEYS:
+                self.homing = False
                 self.held.add(key)
 
     def on_release(self, key) -> None:
@@ -66,6 +67,8 @@ class Teleop:
 
     def update(self, dt: float) -> None:
         with self.lock:
+            if self.homing:
+                return
             directions = np.zeros(3)
             for key in self.held:
                 axis, sign = AXIS_KEYS[key]
@@ -85,6 +88,14 @@ class Teleop:
     def set(self, T: np.ndarray) -> None:
         with self.lock:
             self.T_target = T.copy()
+
+    def is_homing(self) -> bool:
+        with self.lock:
+            return self.homing
+
+    def stop_homing(self) -> None:
+        with self.lock:
+            self.homing = False
 
 
 
@@ -131,20 +142,28 @@ def main() -> None:
             last_time = frame_start
 
             teleop.update(dt)
-            T_target = teleop.get()
 
-            q_ik, ok = newton_raphson_ik(T_target, q, max_iter=IK_ITERS_PER_FRAME)
-            dq = np.zeros(6)
-            if ok and np.all(np.isfinite(q_ik)):
-                dq = np.clip(q_ik - q, -MAX_JOINT_STEP, MAX_JOINT_STEP)
-                q = q + dq
-            
-            T_now = forward_kinematics(q)[-1]
-            miss = np.linalg.norm(T_now[:3, 3] - T_target[:3, 3])
-            if miss < REACH_TOL:
-                T_last_ok = T_target
-            elif np.max(np.abs(dq)) < 1e-4:
+            if teleop.is_homing():
+                # joint-space motion, IK may not converge from far away
+                q = q + np.clip(Q_START - q, -MAX_JOINT_STEP, MAX_JOINT_STEP)
+                T_last_ok = forward_kinematics(q)[-1]
                 teleop.set(T_last_ok)
+                if np.allclose(q, Q_START):
+                    teleop.stop_homing()
+            else:
+                T_target = teleop.get()
+                q_ik, ok = newton_raphson_ik(T_target, q, max_iter=IK_ITERS_PER_FRAME)
+                dq = np.zeros(6)
+                if ok and np.all(np.isfinite(q_ik)):
+                    dq = np.clip(q_ik - q, -MAX_JOINT_STEP, MAX_JOINT_STEP)
+                    q = q + dq
+
+                T_now = forward_kinematics(q)[-1]
+                miss = np.linalg.norm(T_now[:3, 3] - T_target[:3, 3])
+                if miss < REACH_TOL:
+                    T_last_ok = T_target
+                elif np.max(np.abs(dq)) < 1e-4:
+                    teleop.set(T_last_ok)
 
             data.qpos[qpos_ids] = q
             mujoco.mj_forward(model, data)
