@@ -3,3 +3,4 @@ matplotlib
 mujoco
 pytest
 scipy
+pynput
