@@ -1,7 +1,7 @@
 import numpy as np
 
 DH_PARAMS = np.array([
-    [ 0.0,    np.pi/2,  0.163],   # π = rotation of base in MuJoCo
+    [ 0.0,    np.pi/2,  0.163],
     [-0.425,  0.0,      0.0  ],
     [-0.392,  0.0,      0.0  ],
     [ 0.0,    np.pi/2,  0.134],
