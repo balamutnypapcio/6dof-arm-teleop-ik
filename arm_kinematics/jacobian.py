@@ -2,7 +2,7 @@ import numpy as np
 
 from arm_kinematics.dh import forward_kinematics
 
-def geometrical_jackobian(q):
+def geometrical_jacobian(q):
     Ts = forward_kinematics(q)
     p_e = Ts[6][:3, 3]
     J = np.zeros((6, 6))
