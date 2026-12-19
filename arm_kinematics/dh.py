@@ -1,12 +1,12 @@
 import numpy as np
 
 DH_PARAMS = np.array([
-    [ 0.0,    np.pi/2,  0.163,  np.pi],   # π = rotation of base in MuJoCo
-    [-0.425,  0.0,      0.0,    0.0  ],
-    [-0.392,  0.0,      0.0,    0.0  ],
-    [ 0.0,    np.pi/2,  0.134,  0.0  ],
-    [ 0.0,   -np.pi/2,  0.1,    0.0  ],
-    [ 0.0,    0.0,      0.1,    0.0  ],
+    [ 0.0,    np.pi/2,  0.163],   # π = rotation of base in MuJoCo
+    [-0.425,  0.0,      0.0  ],
+    [-0.392,  0.0,      0.0  ],
+    [ 0.0,    np.pi/2,  0.134],
+    [ 0.0,   -np.pi/2,  0.1, ],
+    [ 0.0,    0.0,      0.1  ],
 ])
 
 def dh_transform(a, alpha, d, theta):
@@ -15,7 +15,7 @@ def dh_transform(a, alpha, d, theta):
     return np.array([
         [ct, -st*ca,  st*sa, a*ct],
         [st,  ct*ca, -ct*sa, a*st],
-        [0,   sa,     ct,    d   ],
+        [0,   sa,     ca,    d   ],
         [0,   0,      0,     1   ], 
     ])
 
