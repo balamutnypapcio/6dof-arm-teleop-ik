@@ -2,7 +2,6 @@ from pathlib import Path
 
 import mujoco
 import numpy as np
-import pytest
 
 from arm_kinematics.jackobian import geometrical_jackobian
 

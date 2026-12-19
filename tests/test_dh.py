@@ -1,5 +1,4 @@
 import numpy as np
-import pytest
 
 from arm_kinematics.dh import dh_transform
 
